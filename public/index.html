@@ -530,23 +530,6 @@
   </header>
 
   <div class="container" id="app-container" style="display:none;">
-    <!-- BARRA RCI ESTILO MINDSUITE360 -->
-    <div style="background:var(--saher-black);color:var(--saher-white);border:1px solid var(--saher-gold);border-radius:10px;padding:12px 18px;margin-bottom:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:center;">
-      <div>
-        <div style="font-size:0.72rem;color:var(--saher-gold);font-weight:800;letter-spacing:0.12em;">SAHER · RCI CONFIANZA</div>
-        <div style="font-size:0.95rem;font-weight:800;">Información documental. Contexto. Criterio humano.</div>
-      </div>
-      <div style="font-size:0.8rem;border-left:2px solid var(--saher-red);padding-left:10px;">
-        <b style="color:var(--saher-gold);">01 / CONSULTA</b><br/>Fuentes oficiales del Estado + 2Captcha en vivo.
-      </div>
-      <div style="font-size:0.8rem;border-left:2px solid var(--saher-gold);padding-left:10px;">
-        <b style="color:var(--saher-gold);">02 / ORGANIZA</b><br/>Bóveda de PDFs 100% originales, .ZIP y PDF único.
-      </div>
-      <div style="font-size:0.8rem;border-left:2px solid #22c55e;padding-left:10px;">
-        <b style="color:#4ade80;">03 / REVISA (AGENTE)</b><br/>Verificación estricta: Cédula y Nombre deben coincidir.
-      </div>
-    </div>
-
     <div class="tabs">
       <button class="tab-btn active" id="tab-btn-armar" onclick="cambiarTab('armar')">1. Buscador y Armado de Expediente</button>
       <button class="tab-btn" id="tab-btn-postulantes" onclick="cambiarTab('postulantes')">2. Postulantes (Tabla de Control)</button>
@@ -566,40 +549,6 @@
           <button class="btn btn-black" id="btn-armar-captcha" onclick="armarExpediente(true, obtenerFuentesSeleccionadas(), true)" title="Fuerza a los agentes a volver a consultar y capturar las fuentes seleccionadas">
             🤖 Iniciar Consulta RCI (<span id="fuentes-count">6</span> fuentes)
           </button>
-        </div>
-
-        <!-- SELECTOR DE FUENTES ESTILO MINDSUITE360 RCI -->
-        <div style="margin-top:14px;padding:12px 14px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-            <strong style="font-size:0.84rem;color:var(--saher-black);text-transform:uppercase;">Fuentes para esta verificación RCI</strong>
-            <span id="fuentes-badge" class="badge completo">6 seleccionadas</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:0.82rem;">
-            <label style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);padding:8px 10px;border-radius:7px;cursor:pointer;text-transform:none;font-weight:700;">
-              <input type="checkbox" class="chk-fuente" value="no_ffaa" checked onchange="actualizarConteoFuentes()" />
-              <span>Situación militar · MIDENA (NOFA)</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);padding:8px 10px;border-radius:7px;cursor:pointer;text-transform:none;font-weight:700;">
-              <input type="checkbox" class="chk-fuente" value="servidor_publico" checked onchange="actualizarConteoFuentes()" />
-              <span>Sector público · Min. Trabajo</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);padding:8px 10px;border-radius:7px;cursor:pointer;text-transform:none;font-weight:700;">
-              <input type="checkbox" class="chk-fuente" value="clts" checked onchange="actualizarConteoFuentes()" />
-              <span>Tiempo servicio · MIDENA CLTS</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);padding:8px 10px;border-radius:7px;cursor:pointer;text-transform:none;font-weight:700;">
-              <input type="checkbox" class="chk-fuente" value="titulo_bachiller" checked onchange="actualizarConteoFuentes()" />
-              <span>Título bachiller · MinEduc</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);padding:8px 10px;border-radius:7px;cursor:pointer;text-transform:none;font-weight:700;">
-              <input type="checkbox" class="chk-fuente" value="judiciales" checked onchange="actualizarConteoFuentes()" />
-              <span>Procesos judiciales · e-SATJE</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);padding:8px 10px;border-radius:7px;cursor:pointer;text-transform:none;font-weight:700;">
-              <input type="checkbox" class="chk-fuente" value="antecedentes" checked onchange="actualizarConteoFuentes()" />
-              <span>Antecedentes · Min. Interior</span>
-            </label>
-          </div>
         </div>
 
         <div id="consulta-progreso-card" style="display:none;margin-top:14px;padding:14px 16px;background:#fff;border:1.5px solid var(--saher-black);border-left:5px solid var(--saher-gold);border-radius:8px;">
@@ -630,11 +579,8 @@
           <div style="display:flex;flex-wrap:wrap;gap:10px;">
             <a class="btn" id="btn-descargar-pdf" href="#" target="_blank">⬇ Descargar Expediente en 1 solo PDF</a>
             <button class="btn btn-black" id="btn-descargar-zip" onclick="descargarZipCertificadosIndividuales()">📦 Descargar Todos Individuales en .ZIP</button>
-            <button class="btn btn-gold" onclick="generarEnlacePostulante()">📲 Enviar enlace general al postulante</button>
           </div>
         </div>
-
-        <div id="enlace-postulante-box" class="enlace-box"></div>
 
         <div class="grid-datos">
           <div class="dato-box">
@@ -1510,7 +1456,8 @@
     }
 
     function obtenerFuentesSeleccionadas() {
-      return Array.from(document.querySelectorAll('.chk-fuente:checked')).map(el => el.value);
+      const chks = Array.from(document.querySelectorAll('.chk-fuente:checked')).map(el => el.value);
+      return chks.length ? chks : ['no_ffaa', 'servidor_publico', 'clts', 'titulo_bachiller', 'judiciales', 'antecedentes'];
     }
 
     function actualizarConteoFuentes() {
@@ -1579,7 +1526,8 @@
       expedienteActual = exp;
       const card = document.getElementById('resultado-card');
       card.style.display = 'block';
-      document.getElementById('enlace-postulante-box').style.display = 'none';
+      const enlaceBoxEl = document.getElementById('enlace-postulante-box');
+      if (enlaceBoxEl) enlaceBoxEl.style.display = 'none';
 
       const cedula = exp.postulante.cedula;
       const fnac = identidad?.fecha_nacimiento || exp.postulante.fecha_nacimiento || '—';
