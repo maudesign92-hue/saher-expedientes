@@ -299,7 +299,7 @@
         clave: 'cedula',
         titulo: '1. Ser ecuatoriano y mayor de edad (Cédula)',
         url: null,
-        instruccion: 'Sube aquí la Foto o Escaneo de tu Cédula de Identidad (JPG, PNG, PDF o Word).',
+        instruccion: 'Sube aquí tu Cédula de Identidad en formato PDF (Solo PDF).',
       },
       {
         clave: 'titulo_bachiller',
@@ -323,7 +323,7 @@
         clave: 'toxicologico',
         titulo: '5. Aprobar pruebas toxicológicas',
         url: null,
-        instruccion: 'Sube aquí el Resultado del Examen Toxicológico (JPG, PDF, Word, PNG o archivo).',
+        instruccion: 'Sube aquí el Resultado del Examen Toxicológico (Solo PDF).',
       },
       {
         clave: 'no_ffaa',
@@ -540,8 +540,8 @@
             <div class="actions">
               ${c.url ? `<a class="btn btn-sec" href="${c.url}" target="_blank" rel="noopener">🔗 Abrir portal oficial</a>` : ''}
               <label class="btn">
-                📤 ${esCompleto ? 'Reemplazar archivo (JPG, PDF, Word, PNG)' : 'Subir archivo (JPG, PDF, Word, PNG)'}
-                <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,*" style="display:none" onchange="subirCertificado('${c.clave}', this)" />
+                📤 ${esCompleto ? 'Reemplazar PDF (Solo PDF)' : 'Subir PDF (Solo PDF)'}
+                <input type="file" accept=".pdf,application/pdf" style="display:none" onchange="subirCertificado('${c.clave}', this)" />
               </label>
             </div>
           </div>
@@ -556,6 +556,12 @@
     async function subirCertificado(clave, inputEl) {
       const file = inputEl.files?.[0];
       if (!file) return;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (ext !== 'pdf') {
+        alert('❌ Formato no permitido. Solo se aceptan archivos en formato PDF (.pdf).');
+        inputEl.value = '';
+        return;
+      }
       const check = document.getElementById('check-lopdp');
       if (!check.checked) {
         alert('Por favor marca primero la casilla obligatoria de autorización de tratamiento de datos personales (LOPDP).');

@@ -443,6 +443,10 @@ async function validarYGuardarArchivosSubidos(cedula, archivos, nombreEsperado =
       throw new Error(`El archivo "${nombreOriginal}" supera el máximo de 10 MB`);
     }
 
+    if (ext !== 'pdf') {
+      throw new Error(`Formato no permitido en "${nombreOriginal}". Solo se permiten archivos en formato PDF (.pdf).`);
+    }
+
     // Agente Verificador: impedir que se suba un PDF de otra persona / otra cédula
     if (ext === 'pdf') {
       const verif = await verificarDocumento({

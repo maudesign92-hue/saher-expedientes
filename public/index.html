@@ -845,10 +845,10 @@
     };
 
     const ITEMS_MANUALES = {
-      aptitud_fisica: 'Subir Certificado de Aptitud Física (Centro de Salud Pública / Jhon Torres)',
-      psicologico: 'Subir Certificado de Prueba de Confianza (Gabriel Jerez / Evaluación IPIP-HEXACO)',
-      toxicologico: 'Subir Resultado de Examen Toxicológico (PDF, DOC, DOCX o Imagen)',
-      cedula: 'Subir Foto o Escaneo de la Cédula de Identidad (JPG, PNG o PDF)',
+      aptitud_fisica: 'Subir Certificado de Aptitud Física (Solo PDF)',
+      psicologico: 'Subir Certificado de Prueba de Confianza (Solo PDF)',
+      toxicologico: 'Subir Resultado de Examen Toxicológico (Solo PDF)',
+      cedula: 'Subir Cédula de Identidad (Solo PDF)',
     };
 
     let listaPostulantesCache = [];
@@ -1183,6 +1183,12 @@
     async function subirArchivoIndividualSlot(slotClave, inputEl) {
       const file = inputEl.files?.[0];
       if (!file) return;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (ext !== 'pdf') {
+        alert('❌ Formato no permitido. Solo se aceptan archivos en formato PDF (.pdf).');
+        inputEl.value = '';
+        return;
+      }
       if (file.size > 10 * 1024 * 1024) {
         alert('El archivo supera el máximo de 10 MB.');
         inputEl.value = '';
@@ -1745,14 +1751,14 @@
                   </label>
                 </div>
               ` : `
-                <!-- RECUADRO PARA SUBIR MANUALMENTE (PDF, DOC, DOCX, JPG, PNG, ARCHIVO) EN CADA ÍTEM -->
+                <!-- RECUADRO PARA SUBIR MANUALMENTE (SOLO PDF) EN CADA ÍTEM -->
                 <div class="upload-slot-box ${descManual ? 'manual-req' : ''}">
                   <span style="font-size:0.82rem;font-weight:700;color:var(--saher-black);">
-                    📤 ${descManual || `Subir archivo manual de ${portal?.entidad || s.titulo} (JPG, PDF, Word, PNG o archivo):`}
+                    📤 ${descManual || `Subir archivo de ${portal?.entidad || s.titulo} (Solo PDF):`}
                   </span>
                   <label class="btn btn-sm" style="margin:0;">
-                    Seleccionar JPG / PDF / Word / PNG
-                    <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,*" style="display:none" onchange="subirArchivoIndividualSlot('${s.clave}', this)" />
+                    Seleccionar PDF
+                    <input type="file" accept=".pdf,application/pdf" style="display:none" onchange="subirArchivoIndividualSlot('${s.clave}', this)" />
                   </label>
                 </div>
               `}
