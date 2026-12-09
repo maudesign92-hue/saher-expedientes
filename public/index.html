@@ -859,8 +859,10 @@
     let ultimoBlobUrl = null;
     const API_BASE = location.protocol === 'file:' ? 'http://localhost:3000' : '';
 
+    let authTokenMemoria = '';
+
     function obtenerTokenAuth() {
-      return localStorage.getItem('saher_rrhh_auth') || '';
+      return authTokenMemoria || '';
     }
 
     function mostrarSistemaPrincipal(visible) {
@@ -898,7 +900,7 @@
         el.style.display = 'block';
         return;
       }
-      localStorage.setItem('saher_rrhh_auth', btoa(`${u}:${p}`));
+      authTokenMemoria = btoa(`${u}:${p}`);
       try {
         const [rSal, rYo] = await Promise.all([
           apiFetch('/api/rrhh/saldos'),
@@ -916,7 +918,7 @@
           document.getElementById('resultado-card').style.display = 'none';
         }
       } catch (e) {
-        localStorage.removeItem('saher_rrhh_auth');
+        authTokenMemoria = '';
         mostrarSistemaPrincipal(false);
         el.textContent = e.message === 'CRED_INVALIDA'
           ? 'Usuario o contraseña incorrectos.'
@@ -957,6 +959,7 @@
     }
 
     function cerrarSesion() {
+      authTokenMemoria = '';
       localStorage.removeItem('saher_rrhh_auth');
       document.getElementById('login-user').value = '';
       document.getElementById('login-pass').value = '';
@@ -1976,28 +1979,10 @@
       armarExpediente(false, null, false);
     }
 
-    // Inicializar al abrir: siempre exige login si no hay sesión guardada válida
-    (async () => {
-      if (!obtenerTokenAuth()) {
-        mostrarSistemaPrincipal(false);
-        return;
-      }
-      try {
-        const [r, rYo] = await Promise.all([
-          apiFetch('/api/rrhh/saldos'),
-          apiFetch('/api/rrhh/yo'),
-        ]);
-        const d = await r.json();
-        const dYo = await rYo.json();
-        if (d.ok) {
-          mostrarSistemaPrincipal(true);
-          actualizarBarraSaldos(d.ecuadorApi, d.captcha);
-          if (dYo?.ok && dYo.usuario) actualizarUsuarioActual(dYo.usuario, dYo.usuarios);
-          return;
-        }
-      } catch {
-        localStorage.removeItem('saher_rrhh_auth');
-      }
+    // Inicializar al abrir: siempre exige login manual (no auto-entra con sesiones viejas)
+    (() => {
+      localStorage.removeItem('saher_rrhh_auth');
+      authTokenMemoria = '';
       mostrarSistemaPrincipal(false);
     })();
   </script>
