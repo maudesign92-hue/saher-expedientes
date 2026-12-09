@@ -1141,37 +1141,56 @@
         }
 
         ctx.putImageData(imgData, 0, 0);
-        return canvas.toDataURL('image/png');
+
+        // Detectar si la imagen realmente tiene píxeles transparentes (ej. PNG sin fondo de Canva)
+        let tieneTransparencia = false;
+        for (let i = 3; i < d.length; i += 64) {
+          if (d[i] < 245) { tieneTransparencia = true; break; }
+        }
+        return tieneTransparencia
+          ? canvas.toDataURL('image/png')
+          : canvas.toDataURL('image/jpeg', 0.92);
       } catch {
         return await archivoABase64(file);
       }
     }
+
+    let cedulaLadosLocal = {};
 
     async function subirLadoCedula(lado, inputEl) {
       const file = inputEl.files?.[0];
       if (!file) return;
       const cedula = document.getElementById('input-cedula').value.trim();
       const errCed = validarCedulaFrontend(cedula);
-      if (errCed) { mostrarError(errCed); return; }
+      if (errCed) { mostrarError(errCed); inputEl.value = ''; return; }
 
       const bitacoraEl = document.getElementById('bitacora-agentes');
       bitacoraEl.style.display = 'block';
-      bitacoraEl.innerHTML = `<div>✨ Aplicando mejora tipo Escáner HD y unificando Cédula (Lado ${lado}) en PDF...</div>`;
+      bitacoraEl.innerHTML = `<div>✨ Procesando foto (${file.name}) con Escáner HD y unificando Cédula (Lado ${lado}) en PDF...</div>`;
       try {
         const b64 = await mejorarFotoComoEscaner(file);
-        const payload = { cedula };
-        if (lado === 1) payload.lado1Base64 = b64;
-        else payload.lado2Base64 = b64;
+        if (!cedulaLadosLocal[cedula]) cedulaLadosLocal[cedula] = {};
+        if (lado === 1) cedulaLadosLocal[cedula].lado1Base64 = b64;
+        else cedulaLadosLocal[cedula].lado2Base64 = b64;
+
+        // Enviar ambos lados disponibles para garantizar compilación A4 incluso en Vercel serverless
+        const payload = {
+          cedula,
+          ...(cedulaLadosLocal[cedula].lado1Base64 ? { lado1Base64: cedulaLadosLocal[cedula].lado1Base64 } : {}),
+          ...(cedulaLadosLocal[cedula].lado2Base64 ? { lado2Base64: cedulaLadosLocal[cedula].lado2Base64 } : {}),
+        };
         const resp = await apiFetch('/api/rrhh/unificar-cedula', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        const data = await resp.json();
+        const rawTxt = await resp.text();
+        let data = {};
+        try { data = JSON.parse(rawTxt); } catch { data = { ok: false, error: `Error del servidor (HTTP ${resp.status}). Intenta con una foto más liviana.` }; }
         if (!resp.ok || !data.ok) {
           mostrarError(data.error || 'Error al unificar cédula');
           return;
         }
-        bitacoraEl.innerHTML = `<div>✅ <b>Lado ${lado} mejorado (Escáner HD)</b> y guardado en <code>${data.archivo}</code>.</div>`;
+        bitacoraEl.innerHTML = `<div>✅ <b>Lado ${lado} mejorado (Escáner HD)</b> y guardado en <code>${data.archivo}</code>. Ya puedes descargar el PDF.</div>`;
         archivosIndividualesCache = data.archivosIndividuales || {};
         mostrarResultadoExpediente(data.expediente, data.identidad, data.pdfBase64);
       } catch (err) {
@@ -1802,14 +1821,14 @@
                   <label style="border:2px dashed #e11d48;background:#fff;border-radius:16px;padding:18px 14px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;">
                     <span style="font-size:1.5rem;">🪪</span>
                     <strong style="font-size:0.9rem;color:var(--saher-black);">Subir foto 1 lado (Anverso)</strong>
-                    <span style="font-size:0.78rem;color:var(--muted);">HEIC, JPG, PNG · ✨ Mejora Escáner HD</span>
-                    <input type="file" accept=".heic,.heif,.jpg,.jpeg,.png,.pdf,image/*" style="display:none" onchange="subirLadoCedula(1, this)" />
+                    <span style="font-size:0.78rem;color:var(--muted);font-weight:700;">${(tieneArchivo || cedulaLadosLocal[cedula]?.lado1Base64) ? '✅ Lado 1 cargado' : 'JPG, JPEG, PNG, HEIC · Escáner HD'}</span>
+                    <input type="file" accept=".jpg,.jpeg,.png,.heic,.heif,.webp,image/*" style="display:none" onchange="subirLadoCedula(1, this)" />
                   </label>
                   <label style="border:2px dashed #e11d48;background:#fff;border-radius:16px;padding:18px 14px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;">
                     <span style="font-size:1.5rem;">🪪</span>
                     <strong style="font-size:0.9rem;color:var(--saher-black);">Subir foto 2do lado (Reverso)</strong>
-                    <span style="font-size:0.78rem;color:var(--muted);">HEIC, JPG, PNG · ✨ Mejora Escáner HD</span>
-                    <input type="file" accept=".heic,.heif,.jpg,.jpeg,.png,.pdf,image/*" style="display:none" onchange="subirLadoCedula(2, this)" />
+                    <span style="font-size:0.78rem;color:var(--muted);font-weight:700;">${(tieneArchivo || cedulaLadosLocal[cedula]?.lado2Base64) ? '✅ Lado 2 cargado' : 'JPG, JPEG, PNG, HEIC · Escáner HD'}</span>
+                    <input type="file" accept=".jpg,.jpeg,.png,.heic,.heif,.webp,image/*" style="display:none" onchange="subirLadoCedula(2, this)" />
                   </label>
                 </div>
               ` : s.clave === 'clts' ? `
