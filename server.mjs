@@ -716,9 +716,17 @@ export async function handleRequest(req, res) {
           fs.writeFileSync(path.join(dirCed, fichaArchivo), Buffer.from(cleanB64, 'base64'));
         }
 
+        const existentesCsv = leerPostulantesCsv(DATA_DIR);
+        const previoCsv = existentesCsv.find(p => p.cedula === cedula);
+        const asesorFinal = body.asesor !== undefined
+          ? body.asesor
+          : (previoCsv?.asesor && previoCsv.asesor !== 'Sin asignar'
+              ? previoCsv.asesor
+              : (usuarioAuth.rol !== 'coordinador' ? usuarioAuth.nombre : ''));
+
         const actualizado = guardarPostulanteEnCsv(DATA_DIR, {
           cedula,
-          asesor: body.asesor,
+          asesor: asesorFinal,
           nivel_curso: body.nivel_curso,
           aprobado_asesor: body.aprobado_asesor,
           paquete_vendido: body.paquete_vendido,
@@ -734,14 +742,26 @@ export async function handleRequest(req, res) {
           ...calcularVigenciaCurso(actualizado.nivel_curso, actualizado.fecha_curso),
         };
         const ultimos = leerUltimosExpedientes();
-        if (ultimos[cedula]) {
-          ultimos[cedula].asesor = actualizado.asesor;
-          ultimos[cedula].nivel_curso = actualizado.nivel_curso;
-          ultimos[cedula].aprobado_asesor = actualizado.aprobado_asesor;
-          ultimos[cedula].comercial = comercial;
-          if (body.estado_proceso) ultimos[cedula].estado_proceso = body.estado_proceso;
-          guardarUltimoExpediente(cedula, ultimos[cedula]);
+        const dirCedExp = path.join(DATA_DIR, 'entrada', cedula);
+        if (!ultimos[cedula]) {
+          ultimos[cedula] = {
+            postulante: {
+              cedula,
+              apellidos: actualizado.apellidos || '',
+              nombres: actualizado.nombres || '',
+              nombre_completo: [actualizado.apellidos, actualizado.nombres].filter(Boolean).join(' '),
+              fecha_nacimiento: actualizado.fecha_nacimiento || '',
+            },
+            slots: [],
+          };
         }
+        ultimos[cedula].asesor = actualizado.asesor;
+        ultimos[cedula].nivel_curso = actualizado.nivel_curso;
+        ultimos[cedula].aprobado_asesor = actualizado.aprobado_asesor;
+        ultimos[cedula].comercial = comercial;
+        if (body.estado_proceso) ultimos[cedula].estado_proceso = body.estado_proceso;
+        ultimos[cedula].progreso_10 = calcularResumenProgreso(ultimos[cedula], dirCedExp);
+        guardarUltimoExpediente(cedula, ultimos[cedula]);
         return responderJson(res, 200, { ok: true, postulante: actualizado, comercial });
       }
 

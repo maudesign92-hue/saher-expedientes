@@ -1003,6 +1003,7 @@
           listaUsuarios.map(u => `<option value="${u.nombre}">${u.nombre}</option>`).join('');
         if (actual) selAsesor.value = actual;
       }
+      cargarPostulantes().catch(() => {});
     }
 
     function cerrarSesion() {
@@ -1989,24 +1990,43 @@
       if (!expedienteActual) return;
       const cedula = expedienteActual.postulante.cedula;
       const nivel_curso = document.getElementById('select-nivel-curso')?.value || 'Nivel 1';
-      await apiFetch('/api/rrhh/actualizar-meta', {
+      const paquete_vendido = document.getElementById('input-paquete-vendido')?.value.trim() || '';
+      const valor_venta = document.getElementById('input-valor-venta')?.value.trim() || '';
+      const fecha_curso = document.getElementById('input-fecha-curso')?.value || '';
+      const asesor = (usuarioActualObj && usuarioActualObj.rol !== 'coordinador')
+        ? usuarioActualObj.nombre
+        : (expedienteActual.asesor && expedienteActual.asesor !== 'Sin asignar' ? expedienteActual.asesor : undefined);
+
+      const resp = await apiFetch('/api/rrhh/actualizar-meta', {
         method: 'POST',
         body: JSON.stringify({
           cedula,
           nivel_curso,
+          paquete_vendido,
+          valor_venta,
+          fecha_curso,
+          ...(asesor ? { asesor } : {}),
           ...(aprobadoAsesor ? { aprobado_asesor: aprobadoAsesor } : {}),
           ...(estadoProceso ? { estado_proceso: estadoProceso } : {}),
         }),
       });
+      const data = await resp.json();
+      if (data.ok && data.comercial) {
+        expedienteActual.nivel_curso = nivel_curso;
+        expedienteActual.comercial = data.comercial;
+        if (data.postulante?.asesor) expedienteActual.asesor = data.postulante.asesor;
+        actualizarVistaComercial(data.comercial, nivel_curso, cedula);
+      }
+      await cargarPostulantes();
     }
 
     async function guardarProcesoAsesor(tipo) {
       if (tipo === 'completado') {
         await guardarMetaEstudiante('si', 'completado');
-        alert('✅ Marcado como 100% COMPLETADO y enviado a la base de Ángel (Coordinador Académico).');
+        alert('✅ Marcado como 100% COMPLETADO y guardado en la base de Ángel (Coordinador Académico).');
       } else {
         await guardarMetaEstudiante('no', 'en_proceso');
-        alert('💾 Proceso guardado. Puedes cerrarlo y reanudarlo luego desde "Mis Estudiantes" sin gastar créditos.');
+        alert('💾 Estudiante guardado en la base de datos. Ya es visible para ti y para Ángel.');
       }
     }
 
