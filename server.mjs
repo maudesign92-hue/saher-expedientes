@@ -577,9 +577,6 @@ export async function handleRequest(req, res) {
       if (!infoEnlace) {
         return responderJson(res, 404, { ok: false, error: 'Enlace no válido o inexistente.' });
       }
-      if (Date.now() > infoEnlace.expiraEn) {
-        return responderJson(res, 410, { ok: false, error: 'Este enlace ha vencido (validez máxima: 7 días). Solicita uno nuevo a Recursos Humanos de SAHER.' });
-      }
 
       const cedula = infoEnlace.cedula;
 
@@ -1102,7 +1099,7 @@ export async function handleRequest(req, res) {
           return responderJson(res, 400, { ok: false, error: val.motivo });
         }
         const cedula = val.cedula;
-        const expiraEn = Date.now() + 7 * 86400 * 1000;
+        const expiraEn = Date.now() + 3650 * 86400 * 1000;
         const token = generarTokenStateless(cedula, expiraEn);
         const base = obtenerBaseUrlPublica(req);
         const sufijoItem = body.item ? `?item=${encodeURIComponent(body.item)}` : '';
