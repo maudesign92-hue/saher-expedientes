@@ -312,7 +312,7 @@ function calcularResumenProgreso(exp, dirEntradaCedula = null) {
   if (!exp || !Array.isArray(exp.slots)) {
     return {
       completos: 0,
-      total: 9,
+      total: 10,
       faltantes: [{ clave: 'sin_procesar', titulo: 'Expediente aún no consultado', estado: 'pendiente' }],
       zip_habilitado: false,
       primer_aviso: {
@@ -326,7 +326,7 @@ function calcularResumenProgreso(exp, dirEntradaCedula = null) {
   }
   const docs = (exp?.slots || []).filter(s => s.clave !== 'portada');
   const completos = docs.filter(s => s.estado === 'completo').length;
-  const total = docs.length || 9;
+  const total = docs.length || 10;
   const faltantes = docs.filter(s => s.estado !== 'completo').map(s => ({
     clave: s.clave,
     titulo: s.titulo,
@@ -472,6 +472,7 @@ async function validarYGuardarArchivosSubidos(cedula, archivos, nombreEsperado =
       aptitud_fisica: 'aptitud_fisica',
       toxicologico: 'toxicologico',
       cedula: `cedula_${cedula}`,
+      incapacidad: 'incapacidad',
     };
 
     let nombreFinal = nombreOriginal;

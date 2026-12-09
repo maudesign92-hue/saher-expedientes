@@ -849,6 +849,7 @@
       psicologico: 'Subir Certificado de Prueba de Confianza (Solo PDF)',
       toxicologico: 'Subir Resultado de Examen Toxicológico (Solo PDF)',
       cedula: 'Subir Cédula de Identidad (Solo PDF)',
+      incapacidad: 'Subir Documento de No Incapacidad Absoluta o Relativa - Código Civil (Solo PDF)',
     };
 
     let listaPostulantesCache = [];
@@ -2022,7 +2023,7 @@
       const filtrados = listaPostulantesCache.filter(p => {
         const matchTexto = p.cedula.includes(q) || (p.nombre_completo || '').toLowerCase().includes(q) || (p.asesor || '').toLowerCase().includes(q) || (p.comercial?.paquete_vendido || '').toLowerCase().includes(q);
         if (!matchTexto) return false;
-        const prog = p.progreso_10 || { completos: 0, total: 9, zip_habilitado: false };
+        const prog = p.progreso_10 || { completos: 0, total: 10, zip_habilitado: false };
         if (fEstado === 'completos' && !prog.zip_habilitado) return false;
         if (fEstado === 'incompletos' && prog.zip_habilitado) return false;
         if (fNivel === 'CADUCADO' && p.comercial?.estado_vigencia !== 'CADUCADO') return false;
