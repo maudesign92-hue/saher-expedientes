@@ -841,6 +841,99 @@ export async function handleRequest(req, res) {
         });
       }
 
+      // 0.E Unificar 2 PDFs de Exmiembros (ISSPOL + ISSFA) en 1 solo PDF compilado (tiempo_servicio.pdf)
+      if (req.method === 'POST' && pathname === '/api/rrhh/unificar-exmiembros') {
+        const body = await leerJsonBody(req);
+        const val = validarCedulaEcuatoriana(body.cedula);
+        if (!val.valida) return responderJson(res, 400, { ok: false, error: val.motivo });
+        const cedula = val.cedula;
+        const dirCedula = path.join(DATA_DIR, 'entrada', cedula);
+        fs.mkdirSync(dirCedula, { recursive: true });
+
+        const dirEx = path.join(dirCedula, '_exmiembros');
+        fs.mkdirSync(dirEx, { recursive: true });
+
+        const rutaIsspol = path.join(dirEx, 'isspol.pdf');
+        const rutaIssfa = path.join(dirEx, 'issfa.pdf');
+
+        if (body.isspolBase64) {
+          const b1 = Buffer.from(String(body.isspolBase64).replace(/^data:[^;]+;base64,/, ''), 'base64');
+          if (!b1.slice(0, 5).toString('utf8').startsWith('%PDF')) {
+            return responderJson(res, 400, { ok: false, error: 'El archivo de ISSPOL debe ser un PDF válido (.pdf).' });
+          }
+          fs.writeFileSync(rutaIsspol, b1);
+        }
+        if (body.issfaBase64) {
+          const b2 = Buffer.from(String(body.issfaBase64).replace(/^data:[^;]+;base64,/, ''), 'base64');
+          if (!b2.slice(0, 5).toString('utf8').startsWith('%PDF')) {
+            return responderJson(res, 400, { ok: false, error: 'El archivo de ISSFA debe ser un PDF válido (.pdf).' });
+          }
+          fs.writeFileSync(rutaIssfa, b2);
+        }
+
+        const isspolListo = fs.existsSync(rutaIsspol);
+        const issfaListo = fs.existsSync(rutaIssfa);
+
+        if (!isspolListo || !issfaListo) {
+          return responderJson(res, 200, {
+            ok: true,
+            compilado: false,
+            isspolListo,
+            issfaListo,
+            archivo: null,
+            mensaje: isspolListo
+              ? 'PDF de ISSPOL guardado (1/2). Sube el PDF de ISSFA para compilar el documento único.'
+              : 'PDF de ISSFA guardado (1/2). Sube el PDF de ISSPOL para compilar el documento único.',
+          });
+        }
+
+        const { PDFDocument } = await import('pdf-lib');
+        const merged = await PDFDocument.create();
+        for (const pRuta of [rutaIsspol, rutaIssfa]) {
+          const srcDoc = await PDFDocument.load(fs.readFileSync(pRuta), { ignoreEncryption: true });
+          const pages = await merged.copyPages(srcDoc, srcDoc.getPageIndices());
+          for (const pg of pages) merged.addPage(pg);
+        }
+        const mergedBytes = Buffer.from(await merged.save());
+        fs.writeFileSync(path.join(dirCedula, 'tiempo_servicio.pdf'), mergedBytes);
+
+        const idResEx = await obtenerIdentidadPorCedula(cedula, DATA_DIR);
+        const lote = await procesarLote({ dataDir: DATA_DIR, cedulaFiltro: cedula });
+        const exp = lote.expedientes[0];
+        if (exp) {
+          exp.identidad = {
+            ...(exp.identidad || {}),
+            ...idResEx.postulante,
+            nombre_completo: idResEx.postulante?.nombre_completo || exp.postulante?.nombre_completo || '',
+          };
+          exp.exmiembrosEstado = { isspolListo: true, issfaListo: true };
+          exp.progreso_10 = calcularResumenProgreso(exp, dirCedula);
+          guardarUltimoExpediente(cedula, exp);
+        }
+        const archivosIndividuales = {};
+        for (const s of exp?.slots || []) {
+          if (s.archivo) {
+            const fp = path.join(dirCedula, s.archivo);
+            if (fs.existsSync(fp)) archivosIndividuales[s.archivo] = fs.readFileSync(fp).toString('base64');
+          }
+        }
+        let pdfBase64 = null;
+        if (exp?.archivo_pdf && fs.existsSync(path.join(DATA_DIR, 'salida', exp.archivo_pdf))) {
+          pdfBase64 = fs.readFileSync(path.join(DATA_DIR, 'salida', exp.archivo_pdf)).toString('base64');
+        }
+        return responderJson(res, 200, {
+          ok: true,
+          compilado: true,
+          isspolListo: true,
+          issfaListo: true,
+          archivo: 'tiempo_servicio.pdf',
+          expediente: exp,
+          identidad: exp?.identidad,
+          archivosIndividuales,
+          pdfBase64,
+        });
+      }
+
       // 1. Consultar saldos (EcuadorAPI + 2Captcha/CapSolver)
       if (req.method === 'GET' && pathname === '/api/rrhh/saldos') {
         const [ecuadorApi, captcha] = await Promise.all([

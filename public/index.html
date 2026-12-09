@@ -1233,6 +1233,67 @@
       }
     }
 
+    let exmiembrosEstadoLocal = {};
+
+    async function subirParteExmiembro(parte, inputEl) {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (ext !== 'pdf') {
+        alert('❌ Formato no permitido. Solo se aceptan archivos en formato PDF (.pdf).');
+        inputEl.value = '';
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        alert('El archivo supera el máximo de 10 MB.');
+        inputEl.value = '';
+        return;
+      }
+      const cedula = document.getElementById('input-cedula').value.trim();
+      const errCed = validarCedulaFrontend(cedula);
+      if (errCed) { mostrarError(errCed); inputEl.value = ''; return; }
+
+      const nombreParte = parte === 1 ? 'ISSPOL (Ex-Policía)' : 'ISSFA (Ex-FF.AA.)';
+      const bitacoraEl = document.getElementById('bitacora-agentes');
+      bitacoraEl.style.display = 'block';
+      bitacoraEl.innerHTML = `<div>📤 Subiendo PDF de <b>${nombreParte}</b>...</div>`;
+      try {
+        const b64 = await archivoABase64(file);
+        const payload = { cedula };
+        if (parte === 1) payload.isspolBase64 = b64;
+        else payload.issfaBase64 = b64;
+
+        const resp = await apiFetch('/api/rrhh/unificar-exmiembros', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          mostrarError(data.error || 'Error al subir certificado');
+          return;
+        }
+        exmiembrosEstadoLocal[cedula] = {
+          isspolListo: !!data.isspolListo,
+          issfaListo: !!data.issfaListo,
+        };
+        if (data.compilado) {
+          bitacoraEl.innerHTML = `<div>✅ <b>ISSPOL + ISSFA compilados en 1 solo PDF</b> (<code>${data.archivo}</code>). Descarga habilitada y listo para .ZIP.</div>`;
+          archivosIndividualesCache = data.archivosIndividuales || {};
+          mostrarResultadoExpediente(data.expediente, data.identidad, data.pdfBase64);
+        } else {
+          bitacoraEl.innerHTML = `<div>⏳ ${data.mensaje}</div>`;
+          const pill1 = document.getElementById('exm-status-1');
+          const pill2 = document.getElementById('exm-status-2');
+          if (pill1) pill1.textContent = data.isspolListo ? '✅ PDF ISSPOL cargado (1/2)' : 'Solo PDF';
+          if (pill2) pill2.textContent = data.issfaListo ? '✅ PDF ISSFA cargado (1/2)' : 'Solo PDF';
+        }
+      } catch (err) {
+        mostrarError(err.message);
+      } finally {
+        inputEl.value = '';
+      }
+    }
+
     // Descargar 1 certificado individual de un portal oficial (1 por 1)
     async function descargarUnSoloPortal(clavePortal, btnEl) {
       const cedula = document.getElementById('input-cedula').value.trim();
@@ -1748,6 +1809,22 @@
                     <strong style="font-size:0.9rem;color:var(--saher-black);">Subir foto 2do lado (Reverso)</strong>
                     <span style="font-size:0.78rem;color:var(--muted);">HEIC, JPG, PNG · ✨ Mejora Escáner HD</span>
                     <input type="file" accept=".heic,.heif,.jpg,.jpeg,.png,.pdf,image/*" style="display:none" onchange="subirLadoCedula(2, this)" />
+                  </label>
+                </div>
+              ` : s.clave === 'clts' ? `
+                <!-- REQUISITO 8: 2 RECUADROS (ISSPOL + ISSFA) SOLO PDF -> COMPILADOS EN 1 SOLO PDF -->
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:6px;">
+                  <label style="border:2px dashed #e11d48;background:#fff;border-radius:16px;padding:16px 14px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;">
+                    <span style="font-size:1.4rem;">📄</span>
+                    <strong style="font-size:0.9rem;color:var(--saher-black);">Subir PDF 1: ISSPOL (Ex-Policía)</strong>
+                    <span id="exm-status-1" style="font-size:0.78rem;color:var(--muted);font-weight:700;">${(tieneArchivo || exmiembrosEstadoLocal[cedula]?.isspolListo || exp.exmiembrosEstado?.isspolListo) ? '✅ PDF ISSPOL cargado' : 'Solo PDF'}</span>
+                    <input type="file" accept=".pdf,application/pdf" style="display:none" onchange="subirParteExmiembro(1, this)" />
+                  </label>
+                  <label style="border:2px dashed #111827;background:#fff;border-radius:16px;padding:16px 14px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;">
+                    <span style="font-size:1.4rem;">📄</span>
+                    <strong style="font-size:0.9rem;color:var(--saher-black);">Subir PDF 2: ISSFA (Ex-FF.AA.)</strong>
+                    <span id="exm-status-2" style="font-size:0.78rem;color:var(--muted);font-weight:700;">${(tieneArchivo || exmiembrosEstadoLocal[cedula]?.issfaListo || exp.exmiembrosEstado?.issfaListo) ? '✅ PDF ISSFA cargado' : 'Solo PDF'}</span>
+                    <input type="file" accept=".pdf,application/pdf" style="display:none" onchange="subirParteExmiembro(2, this)" />
                   </label>
                 </div>
               ` : `
