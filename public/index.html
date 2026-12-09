@@ -1701,6 +1701,9 @@
                     ⬇ Descargar PDF (${s.archivo})
                   </button>
                 ` : ''}
+                <button class="btn btn-sm" style="background:#16a34a;color:#fff;border:1.5px solid #15803d;font-weight:800;" onclick="guardarModuloEstudiante('${s.clave}', this)">
+                  💾 Guardar
+                </button>
                 <span class="badge ${s.estado}" style="font-size:0.82rem;padding:5px 12px;">${s.estado}</span>
               </div>
             </div>
@@ -1881,6 +1884,31 @@
         expedienteActual.asesor = data.postulante.asesor;
       }
       await cargarPostulantes();
+    }
+
+    async function guardarModuloEstudiante(slotClave, btnEl) {
+      if (!expedienteActual) return;
+      const textoOrig = btnEl ? btnEl.innerHTML : '💾 Guardar';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '⏳ Guardando...';
+      }
+      try {
+        await guardarMetaEstudiante(null, 'en_proceso');
+        if (btnEl) {
+          btnEl.innerHTML = '✅ Guardado';
+          setTimeout(() => {
+            btnEl.innerHTML = textoOrig;
+            btnEl.disabled = false;
+          }, 2000);
+        }
+      } catch (err) {
+        if (btnEl) {
+          btnEl.innerHTML = textoOrig;
+          btnEl.disabled = false;
+        }
+        alert('Error al guardar la documentación: ' + (err.message || err));
+      }
     }
 
     async function guardarProcesoAsesor(tipo) {
