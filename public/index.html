@@ -864,7 +864,9 @@
       judiciales: {
         entidad: 'Función Judicial (SATJE)',
         url: 'https://consultas.funcionjudicial.gob.ec/informacionjudicialindividual/pages/index.jsf#!/',
+        etiquetaPrincipal: 'Abrir Información Judicial Individual',
         urlAlterno: 'https://procesosjudiciales.funcionjudicial.gob.ec/busqueda-filtros',
+        etiquetaAlterno: 'Portal Procesos Judiciales (SATJE)',
         instruccion: 'Pegar cédula en Información Judicial Individual / "Demandado / Procesado" → BUSCAR → Imprimir (Ctrl+P) como PDF',
       },
       no_ffaa: {
@@ -873,9 +875,12 @@
         instruccion: 'Pegar cédula + texto de seguridad → Consultar → guardar certificado PDF real',
       },
       clts: {
-        entidad: 'Ministerio de Defensa (MIDENA Exmiembros)',
-        url: 'https://servicios.midena.gob.ec/EncuestaSiapfa/encuesta_certi.php',
-        instruccion: 'Pegar cédula + texto de seguridad → responder pregunta → guardar certificado PDF real',
+        entidad: 'ISSPOL / ISSFA (Exmiembros)',
+        url: 'https://siisspolweb.isspol.org.ec/#/publico/reporteAfiliacionExterno',
+        etiquetaPrincipal: 'Abrir Portal ISSPOL (Ex-Policía)',
+        urlAlterno: 'https://ias.issfa.mil.ec/certificados/Formulario.jsf',
+        etiquetaAlterno: 'Abrir Portal ISSFA (Ex-FF.AA.)',
+        instruccion: 'Consultar reporte de afiliación en ISSPOL (Policía) o certificado en ISSFA (FF.AA.) → guardar certificado PDF real',
       },
       servidor_publico: {
         entidad: 'Ministerio del Trabajo',
@@ -1514,8 +1519,8 @@
           ? `✅ Certificado Ministerio del Trabajo verificado (${s.archivo}) — CALIFICA (Sin dependencia pública).`
           : '⏳ Haz clic en 🤖 Descargar 1 a 1 del portal para consultar Ministerio del Trabajo con 2Captcha.',
         clts: s.archivo
-          ? `✅ Certificado MIDENA Exmiembros verificado (${s.archivo}) — CALIFICA.`
-          : '⏳ Haz clic en 🤖 Descargar 1 a 1 del portal para consultar MIDENA CLTS con 2Captcha.',
+          ? `✅ Certificado Exmiembros (ISSPOL / ISSFA) verificado (${s.archivo}) — CALIFICA.`
+          : '⏳ Abrir portal ISSPOL / ISSFA o consultar con 🤖 Descargar 1 a 1 del portal.',
         judiciales: s.archivo
           ? `✅ Consulta Función Judicial SATJE verificada (${s.archivo}) — CALIFICA.`
           : '⏳ Haz clic en 🤖 Descargar 1 a 1 del portal para consultar Función Judicial e-SATJE en vivo.',
@@ -1803,8 +1808,8 @@
                   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--border);padding-bottom:8px;">
                     <strong style="color:var(--saher-black);font-size:0.84rem;">📋 DATOS LISTOS PARA COPIAR Y PEGAR EN ${portal.entidad.toUpperCase()}:</strong>
                     <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                      <a class="btn btn-sm" href="${portal.url}" target="_blank" rel="noopener">🔗 Abrir Portal Oficial (${portal.entidad}) ↗</a>
-                      ${portal.urlAlterno ? `<a class="btn btn-sm btn-black" href="${portal.urlAlterno}" target="_blank" rel="noopener">🔗 Portal Información Judicial Individual ↗</a>` : ''}
+                      <a class="btn btn-sm" href="${portal.url}" target="_blank" rel="noopener">🔗 ${portal.etiquetaPrincipal || `Abrir Portal Oficial (${portal.entidad})`} ↗</a>
+                      ${portal.urlAlterno ? `<a class="btn btn-sm btn-black" href="${portal.urlAlterno}" target="_blank" rel="noopener">🔗 ${portal.etiquetaAlterno || 'Abrir Portal Alterno'} ↗</a>` : ''}
                     </div>
                   </div>
                   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;">
